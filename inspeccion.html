@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fabcore · Inspección de impresoras</title>
+  <meta name="description" content="Vista completa de las impresoras 3D de Fabcore PUCP por sede, con temperaturas, señal y progreso. Propuesta no oficial.">
+  <meta name="theme-color" content="#eceef2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0f15" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Fabcore · Inspección de impresoras">
+  <meta property="og:description" content="Todas las impresoras por sede, con temperaturas, señal y progreso.">
+  <meta property="og:image" content="https://jotama204.github.io/fabcore-print/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/space-grotesk-latin-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('fabcore:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="inspeccion">
+  <a class="skip" href="#main">Saltar al contenido</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand" id="brand"><span class="wordmark">fabcore</span></div>
+      <nav class="pages" aria-label="Páginas">
+        <a href="index.html" data-keep-demo>Disponibilidad</a>
+        <a href="inspeccion.html" aria-current="page" data-keep-demo>Inspección</a>
+      </nav>
+      <div class="topbar-right">
+        <div class="conn" id="conn" data-kind="connecting">
+          <span class="conn-dot" aria-hidden="true"></span>
+          <span class="conn-text">Conectando…</span>
+        </div>
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="Cambiar tema"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <div class="page-head">
+      <h1>Inspección de impresoras</h1>
+      <p>Todas las impresoras por sede, con los datos que entrega la API: estado, progreso, temperaturas, señal y archivo. Pensada para docentes y personal de Fabcore.</p>
+    </div>
+
+    <div class="banner" id="banner" role="status" hidden></div>
+
+    <noscript>
+      <p class="empty" style="margin-top:24px">Esta página necesita JavaScript para consultar el estado de las impresoras.</p>
+    </noscript>
+
+    <div class="loading" id="loading" aria-live="polite">
+      <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+      <p class="loading-msg" id="loadingMsg">Cargando impresoras…</p>
+    </div>
+
+    <div id="content" hidden>
+      <div class="toolbar">
+        <div class="filter-group" role="group" aria-labelledby="fEstadoLabel">
+          <span class="filter-label" id="fEstadoLabel">Estado</span>
+          <span id="fEstado" class="filter-group"></span>
+        </div>
+        <div class="view-toggle" role="group" aria-label="Vista">
+          <button type="button" class="chip" id="vCards" aria-pressed="true">Tarjetas</button>
+          <button type="button" class="chip" id="vTable" aria-pressed="false">Tabla</button>
+        </div>
+      </div>
+
+      <nav class="filters" id="filters" aria-label="Filtros">
+        <div class="filter-group" role="group" aria-labelledby="fSedeLabel">
+          <span class="filter-label" id="fSedeLabel">Sede</span>
+          <span id="fSede" class="filter-group"></span>
+        </div>
+        <div class="filter-group" role="group" aria-labelledby="fModeloLabel" id="fModeloWrap">
+          <span class="filter-label" id="fModeloLabel">Modelo</span>
+          <span id="fModelo" class="filter-group"></span>
+        </div>
+      </nav>
+
+      <p class="empty" id="emptyAll" hidden></p>
+
+      <div id="inspCards"></div>
+
+      <div class="table-wrap" id="inspTableWrap" hidden>
+        <table class="itable">
+          <caption class="visually-hidden">Impresoras y sus datos. Usa los encabezados para ordenar.</caption>
+          <thead><tr id="inspHead"></tr></thead>
+          <tbody id="inspBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-foot wrap">
+    <p>Proyecto independiente y <strong>no oficial</strong> de <a href="https://github.com/jotama204">jotama204</a>, hecho como propuesta de mejora para Fabcore PUCP. Los datos vienen de la API pública <code>fabcoreprint.onrender.com/api/printers</code> y se actualizan cada 10 s mientras la pestaña está visible. Las flechas ↑ ↓ junto a una temperatura indican si sube o baja respecto a la consulta anterior.</p>
+    <nav aria-label="Enlaces del proyecto">
+      <a href="index.html" data-keep-demo>Vista de disponibilidad</a>
+      <a href="DIFERENCIAS.md" id="diffLink">Diferencias con la página original</a>
+      <a href="https://github.com/jotama204/fabcore-print">Código fuente (licencia MIT)</a>
+      <a href="?demo" id="demoLink">Demostración con todos los estados</a>
+    </nav>
+    <details class="diag" id="diag" hidden>
+      <summary id="diagSummary">Avisos de datos</summary>
+      <ul id="diagList"></ul>
+    </details>
+  </footer>
+
+  <dialog class="detail" id="detail" aria-labelledby="dTitle">
+    <header class="detail-head">
+      <div id="dBadge"></div>
+      <h2 id="dTitle"></h2>
+      <p class="detail-sub" id="dSub"></p>
+      <button class="icon-btn detail-close" id="dClose" type="button" aria-label="Cerrar"></button>
+    </header>
+    <div class="detail-body" id="dBody"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="visually-hidden" id="announcer" aria-live="polite"></div>
+
+  <script src="assets/js/brand.js"></script>
+  <script src="assets/js/normalize.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

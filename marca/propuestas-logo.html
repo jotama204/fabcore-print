@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fabcore · Identidad visual (propuesta)</title>
+  <style>
+    @font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-latin-400.woff2") format("woff2"); font-weight: 400; }
+    @font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-latin-700.woff2") format("woff2"); font-weight: 700; }
+    @page { size: A4 landscape; margin: 0; }
+
+    :root {
+      --ink: #0f1b2d; --ink-2: #3c4758; --ink-3: #5d687b; --paper: #f4f5f7; --graphite: #0b0f15;
+      --accent: #e8501a; --accent-dark: #ff6a33; --line: rgba(15, 27, 45, 0.14);
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --brand: "Space Grotesk", var(--font);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #d9dde3; color: var(--ink); font: 14px/1.5 var(--font); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .fc-accent { fill: var(--brand-accent, var(--accent)); }
+
+    /* Hojas A4 apaisadas */
+    .sheet {
+      width: 297mm; height: 210mm; margin: 24px auto; padding: 16mm 18mm; background: #fff;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18); position: relative; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .sheet-foot {
+      position: absolute; left: 18mm; right: 18mm; bottom: 9mm; display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--ink-3); letter-spacing: 0.02em;
+    }
+    @media print {
+      body { background: #fff; }
+      .sheet { margin: 0; box-shadow: none; break-after: page; }
+      .sheet:last-child { break-after: auto; }
+      .screen-only { display: none !important; }
+    }
+    h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 6px; }
+    .lead { color: var(--ink-2); font-size: 15px; max-width: 70ch; margin: 8px 0 0; }
+
+    /* Logotipo */
+    .lockup { display: inline-flex; align-items: center; gap: 0.42em; color: inherit; }
+    .lockup-mark { width: 1.35em; height: 1.35em; flex: none; }
+    .wordmark { font-family: var(--brand); font-weight: 700; line-height: 1; letter-spacing: -0.025em; white-space: nowrap; display: inline-flex; align-items: center; }
+    .wm-capas .wm-a { font-weight: 400; }
+    .wm-nucleo { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.78em; }
+    .wm-nucleo .wm-a { font-weight: 400; opacity: 0.6; }
+    .wm-relleno .wm-a { -webkit-text-fill-color: transparent; -webkit-text-stroke: 0.045em currentColor; }
+    .wm-celda .wm-o { width: 0.74em; height: 0.74em; margin: 0.08em 0.02em 0; flex: none; }
+    .on-light { background: var(--paper); color: var(--ink); --brand-accent: var(--accent); }
+    .on-dark { background: var(--graphite); color: #eef1f5; --brand-accent: var(--accent-dark); }
+    .mono .fc-accent { fill: currentColor; }
+
+    /* Portada */
+    .cover { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14mm; flex: 1; align-items: center; }
+    .cover-art { height: 100%; border-radius: 18px; display: grid; place-items: center; font-size: 64px; }
+    .cover h1 { font-size: 40px; line-height: 1.1; }
+    .cover .chosen { margin-top: 18px; display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border-radius: 999px; background: #fde7dd; color: #8a2c08; font-weight: 700; font-size: 13px; }
+    .cover dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 22px 0 0; font-size: 13px; }
+    .cover dt { color: var(--ink-3); }
+    .cover dd { margin: 0; }
+
+    /* Propuestas */
+    .props { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 7mm; flex: 1; }
+    .prop { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; gap: 8px; }
+    .prop.is-chosen { border: 2px solid var(--accent); }
+    .prop-head { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; }
+    .prop-head h3 { font-size: 17px; }
+    .prop-head small { color: var(--ink-3); font-size: 12px; }
+    .tag { margin-left: auto; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); padding: 2px 9px; border-radius: 999px; }
+    .tile { border-radius: 10px; display: grid; place-items: center; font-size: 30px; min-height: 26mm; }
+    .prop p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+
+    /* Logo elegido */
+    .detail { display: grid; grid-template-columns: 78mm 1fr; gap: 10mm; margin-top: 7mm; flex: 1; }
+    .construct { border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .construct svg { width: 100%; height: auto; }
+    .construct p { margin: 0; font-size: 11.5px; color: var(--ink-2); }
+    .variants { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+    .variant { display: flex; flex-direction: column; gap: 5px; }
+    .variant .tile { font-size: 24px; min-height: 24mm; }
+    .variant > span { font-size: 11px; color: var(--ink-3); }
+    .variant .tile { font-size: 21px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 6mm; }
+    .box { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+    .box h3 { font-size: 13px; margin-bottom: 8px; }
+    .sizes { display: flex; align-items: flex-end; gap: 16px; }
+    .sizes figure { margin: 0; text-align: center; font-size: 10px; color: var(--ink-3); }
+    .sizes svg { display: block; margin: 0 auto 4px; color: var(--ink); }
+    .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .sw { border-radius: 8px; overflow: hidden; border: 1px solid var(--line); font-size: 10.5px; }
+    .sw i { display: block; height: 12mm; }
+    .sw div { padding: 4px 6px; }
+    .sw b { display: block; font-size: 11px; }
+    .status { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+    .status .sw i { height: 6mm; }
+
+    .toolbar { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 10px; background: rgba(217, 221, 227, 0.92); backdrop-filter: blur(6px); }
+    .toolbar button, .toolbar a { font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(0,0,0,.2); background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="toolbar screen-only">
+    <button type="button" onclick="window.print()">Imprimir / guardar como PDF</button>
+    <a href="fabcore-identidad.pdf">Ver PDF</a>
+  </div>
+
+  <!-- 1 · Portada -->
+  <section class="sheet">
+    <div class="cover">
+      <div class="cover-art on-light" id="coverArt"></div>
+      <div>
+        <p class="eyebrow">Fabcore PUCP · Identidad visual</p>
+        <h1>Un logo propio para el laboratorio de fabricación</h1>
+        <p class="lead">Fabcore no tiene logo propio y hoy se apoya solo en el de la PUCP. Esta propuesta juega con las dos mitades del nombre: <strong>Fab</strong> (fabricar: capas, volumen, taller) y <strong>Core</strong> (el núcleo, el centro macizo).</p>
+        <span class="chosen">Logo elegido: Capas</span>
+        <dl>
+          <dt>Uso</dt><dd>Página de estado de impresoras y comunicación del laboratorio</dd>
+          <dt>Tipografía</dt><dd>Space Grotesk (licencia libre OFL)</dd>
+          <dt>Formato</dt><dd>SVG geométrico, legible desde 16 px</dd>
+          <dt>Autor</dt><dd>jotama204</dd>
+          <dt>Licencia</dt><dd>CC BY 4.0 (uso libre dando crédito)</dd>
+          <dt>Fecha</dt><dd>Noviembre de 2026</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="sheet-foot"><span>Propuesta independiente y no oficial · jotama204 · CC BY 4.0</span><span>1 / 3</span></div>
+  </section>
+
+  <!-- 2 · Las cuatro propuestas -->
+  <section class="sheet">
+    <p class="eyebrow">Exploración</p>
+    <h2>Cuatro propuestas</h2>
+    <div class="props" id="props"></div>
+    <div class="sheet-foot"><span>Propuesta independiente y no oficial · jotama204 · CC BY 4.0</span><span>2 / 3</span></div>
+  </section>
+
+  <!-- 3 · Logo elegido -->
+  <section class="sheet">
+    <p class="eyebrow">Logo elegido</p>
+    <h2>Capas</h2>
+    <p class="lead">Una F hecha con líneas de extrusión, como se ve una pieza impresa capa por capa. El punto naranja es la boquilla caliente: la capa que se está imprimiendo ahora.</p>
+    <div class="detail">
+      <div class="construct">
+        <svg viewBox="-4 -4 56 56" aria-label="Construcción del símbolo" id="construct"></svg>
+        <p>Retícula de 48 u. Cinco capas de 5 u de alto con 2,5 u de separación y extremos redondeados (como el filamento). Boquilla: círculo de 3 u de radio alineado con la capa superior. Margen de respeto: 1 capa (7,5 u) alrededor.</p>
+      </div>
+      <div>
+        <div class="variants" id="variants"></div>
+        <div class="row2">
+          <div class="box">
+            <h3>Tamaños mínimos</h3>
+            <div class="sizes" id="sizes"></div>
+          </div>
+          <div class="box">
+            <h3>Paleta de marca</h3>
+            <div class="swatches" id="brandSw"></div>
+          </div>
+        </div>
+        <div class="box" style="margin-top:6mm">
+          <h3>Colores de estado (página de impresoras)</h3>
+          <div class="status" id="statusSw"></div>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-foot"><span>Propuesta independiente y no oficial · jotama204 · CC BY 4.0</span><span>3 / 3</span></div>
+  </section>
+
+  <script src="logos.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const L = window.FabcoreLogos;
+      const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+      document.getElementById('coverArt').append(L.lockup('capas'));
+
+      const props = document.getElementById('props');
+      L.list.forEach((logo, i) => {
+        const card = el('article', 'prop' + (logo.id === 'capas' ? ' is-chosen' : ''));
+        const head = el('div', 'prop-head');
+        head.append(el('h3', null, logo.name), el('small', null, `Propuesta ${i + 1}`));
+        if (logo.id === 'capas') head.append(el('span', 'tag', 'Elegida'));
+        const t1 = el('div', 'tile on-light'); t1.append(L.lockup(logo.id));
+        const t2 = el('div', 'tile on-dark'); t2.append(L.lockup(logo.id));
+        card.append(head, t1, t2, el('p', null, logo.idea));
+        props.append(card);
+      });
+
+      // Construcción: guías sobre la retícula de 48 u
+      const guidesY = [6.5, 11.5, 14, 19, 21.5, 26.5, 29, 34, 36.5, 41.5];
+      const guidesX = [7, 15, 27, 32, 34.5, 40.5];
+      let g = '<rect x="-4" y="-4" width="56" height="56" fill="#f4f5f7"/>';
+      g += '<rect x="0" y="0" width="48" height="48" fill="#fff" stroke="#c9ced6" stroke-width=".25"/>';
+      guidesY.forEach((y) => { g += `<line x1="0" x2="48" y1="${y}" y2="${y}" stroke="#e8501a" stroke-opacity=".35" stroke-width=".18" stroke-dasharray=".8 .6"/>`; });
+      guidesX.forEach((x) => { g += `<line y1="0" y2="48" x1="${x}" x2="${x}" stroke="#2563eb" stroke-opacity=".35" stroke-width=".18" stroke-dasharray=".8 .6"/>`; });
+      g += `<g style="color:#0f1b2d">${L.svgString('capas').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`;
+      g += '<text x="44" y="16.5" font-size="2.2" fill="#5d687b" font-family="system-ui">5 u</text>';
+      g += '<text x="44" y="20.8" font-size="2.2" fill="#5d687b" font-family="system-ui">2,5 u</text>';
+      g += '<text x="41.5" y="6.2" font-size="2.2" fill="#5d687b" font-family="system-ui">r 3 u</text>';
+      document.getElementById('construct').innerHTML = g;
+
+      const variants = [
+        ['on-light', 'Color · fondo claro'],
+        ['on-dark', 'Color · fondo oscuro'],
+        ['on-light mono', 'Una tinta'],
+        ['on-dark mono', 'Una tinta · invertido'],
+      ];
+      const vbox = document.getElementById('variants');
+      variants.forEach(([cls, label]) => {
+        const v = el('div', 'variant');
+        const t = el('div', 'tile ' + cls);
+        t.append(L.lockup('capas'));
+        v.append(t, el('span', null, label));
+        vbox.append(v);
+      });
+
+      const sizes = document.getElementById('sizes');
+      [16, 24, 32, 48, 64].forEach((s) => {
+        const f = el('figure');
+        const svg = L.markElement('capas', 'size-mark');
+        svg.setAttribute('width', s);
+        svg.setAttribute('height', s);
+        f.append(svg, el('figcaption', null, `${s} px`));
+        sizes.append(f);
+      });
+
+      const sw = (target, items, cols) => {
+        const box = document.getElementById(target);
+        items.forEach(([name, hexes, role]) => {
+          const s = el('div', 'sw');
+          const bar = el('i');
+          bar.style.background = hexes.length > 1 ? `linear-gradient(90deg, ${hexes[0]} 50%, ${hexes[1]} 50%)` : hexes[0];
+          const d = el('div');
+          d.append(el('b', null, name), el('span', null, hexes.join(' · ')));
+          if (role) d.append(el('br'), el('span', null, role));
+          s.append(bar, d);
+          box.append(s);
+        });
+      };
+      const B = L.BRAND;
+      sw('brandSw', [
+        ['Tinta', [B.ink, B.inkDark], 'símbolo y texto'],
+        ['Filamento', [B.accent, B.accentDark], 'acento'],
+        ['Papel', [B.paper], 'fondo claro'],
+        ['Grafito', [B.graphite], 'fondo oscuro'],
+      ]);
+      sw('statusSw', [
+        ['Libre', ['#0aac23']],
+        ['Imprimiendo', ['#257de0', '#338ced']],
+        ['Pausada', ['#f2a600', '#d28e05']],
+        ['Error', ['#dc3c3d', '#e5484d']],
+        ['Uso restringido', ['#8e44ad', '#c46bd6']],
+        ['Fuera de servicio', ['#7d8899', '#6b7585']],
+      ]);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fabcore · Impresoras 3D en tiempo real</title>
+  <meta name="description" content="Estado en tiempo real de las impresoras 3D de Fabcore PUCP: cuáles están libres y cuál termina primero. Propuesta no oficial.">
+  <meta name="theme-color" content="#eceef2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0f15" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Fabcore · Impresoras 3D en tiempo real">
+  <meta property="og:description" content="Qué impresoras están libres y cuál termina primero, actualizado cada 10 segundos.">
+  <meta property="og:url" content="https://jotama204.github.io/fabcore-print/">
+  <meta property="og:image" content="https://jotama204.github.io/fabcore-print/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/space-grotesk-latin-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script>
+    // Aplica el tema guardado antes de pintar (evita el parpadeo claro→oscuro).
+    (function () {
+      try {
+        var t = localStorage.getItem('fabcore:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="disponibilidad">
+  <a class="skip" href="#main">Saltar al contenido</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand" id="brand"><span class="wordmark">fabcore</span></div>
+      <nav class="pages" aria-label="Páginas">
+        <a href="index.html" aria-current="page" data-keep-demo>Disponibilidad</a>
+        <a href="inspeccion.html" data-keep-demo>Inspección</a>
+      </nav>
+      <div class="topbar-right">
+        <div class="conn" id="conn" data-kind="connecting">
+          <span class="conn-dot" aria-hidden="true"></span>
+          <span class="conn-text">Conectando…</span>
+        </div>
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="Cambiar tema"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <h1 class="visually-hidden">Impresoras 3D de Fabcore en tiempo real</h1>
+
+    <div class="banner" id="banner" role="status" hidden></div>
+
+    <noscript>
+      <p class="empty" style="margin-top:24px">Esta página necesita JavaScript para consultar el estado de las impresoras.</p>
+    </noscript>
+
+    <!-- Carga inicial -->
+    <div class="loading" id="loading" aria-live="polite">
+      <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+      <p class="loading-msg" id="loadingMsg">Cargando impresoras…</p>
+    </div>
+
+    <div id="content" hidden>
+      <section class="hero" aria-label="Resumen">
+        <div class="panel hero-free">
+          <div class="hero-count">
+            <span class="hero-num" id="heroNum">0</span>
+            <span class="hero-label" id="heroLabel">impresoras libres</span>
+          </div>
+          <div class="hero-scope" id="heroScope"></div>
+          <ul class="stats" id="stats"></ul>
+        </div>
+        <div class="panel hero-next" id="heroNext"></div>
+      </section>
+
+      <nav class="filters" id="filters" aria-label="Filtros">
+        <div class="filter-group" role="group" aria-labelledby="fSedeLabel">
+          <span class="filter-label" id="fSedeLabel">Sede</span>
+          <span id="fSede" class="filter-group"></span>
+        </div>
+        <div class="filter-group" role="group" aria-labelledby="fModeloLabel" id="fModeloWrap">
+          <span class="filter-label" id="fModeloLabel">Modelo</span>
+          <span id="fModelo" class="filter-group"></span>
+        </div>
+      </nav>
+
+      <p class="empty" id="emptyAll" hidden>No hay impresoras que coincidan con estos filtros.</p>
+
+      <section class="section st-free" id="secFree" aria-labelledby="hFree">
+        <div class="section-head">
+          <h2 id="hFree"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Libres ahora <span class="count" id="cFree">0</span></h2>
+        </div>
+        <div class="grid" id="freeList"></div>
+        <p class="empty" id="freeEmpty" hidden></p>
+      </section>
+
+      <section class="section st-printing" id="secPrinting" aria-labelledby="hPrinting">
+        <div class="section-head">
+          <h2 id="hPrinting"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 16 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>En impresión <span class="count" id="cPrinting">0</span></h2>
+          <p class="section-sub">Ordenadas por tiempo restante: arriba la que termina primero. La barra muestra la última hora y se llena cuando faltan menos de 60 min.</p>
+        </div>
+        <div class="rank-scale" aria-hidden="true">
+          <div class="scale"><span style="left:0">≥ 1 h</span><span style="left:25%">45 min</span><span style="left:50%">30 min</span><span style="left:75%">15 min</span><span style="left:100%">lista</span></div>
+        </div>
+        <ol class="rank" id="rankList"></ol>
+        <p class="empty" id="printingEmpty" hidden>Ninguna impresora está imprimiendo ahora.</p>
+      </section>
+
+      <section class="section st-paused" id="secOther" aria-labelledby="hOther" hidden>
+        <div class="section-head">
+          <h2 id="hOther"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17.5v.01"/></svg>Pausadas, con error u otros estados <span class="count" id="cOther">0</span></h2>
+        </div>
+        <div class="grid" id="otherList"></div>
+      </section>
+
+      <section class="section st-offline" id="secOffline" aria-labelledby="hOffline" hidden>
+        <div class="section-head">
+          <h2 id="hOffline"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 4.3-2.6"/><path d="M15.3 10.5A10 10 0 0 1 19 12.9"/><path d="M12 20h.01"/></svg>Fuera de servicio <span class="count" id="cOffline">0</span></h2>
+          <p class="section-sub">Desconectadas o en mantenimiento. Pueden mostrar datos de su última conexión.</p>
+        </div>
+        <div class="grid grid-compact" id="offlineList"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-foot wrap">
+    <p>Proyecto independiente y <strong>no oficial</strong> de <a href="https://github.com/jotama204">jotama204</a>, hecho como propuesta de mejora para Fabcore PUCP. Los datos vienen de la API pública <code>fabcoreprint.onrender.com/api/printers</code> y se actualizan cada 10 s mientras la pestaña está visible.</p>
+    <nav aria-label="Enlaces del proyecto">
+      <a href="inspeccion.html" data-keep-demo>Vista de inspección</a>
+      <a href="DIFERENCIAS.md" id="diffLink">Diferencias con la página original</a>
+      <a href="https://github.com/jotama204/fabcore-print">Código fuente (licencia MIT)</a>
+      <a href="?demo" id="demoLink">Demostración con todos los estados</a>
+    </nav>
+    <details class="diag" id="diag" hidden>
+      <summary id="diagSummary">Avisos de datos</summary>
+      <ul id="diagList"></ul>
+    </details>
+  </footer>
+
+  <dialog class="detail" id="detail" aria-labelledby="dTitle">
+    <header class="detail-head">
+      <div id="dBadge"></div>
+      <h2 id="dTitle"></h2>
+      <p class="detail-sub" id="dSub"></p>
+      <button class="icon-btn detail-close" id="dClose" type="button" aria-label="Cerrar"></button>
+    </header>
+    <div class="detail-body" id="dBody"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="visually-hidden" id="announcer" aria-live="polite"></div>
+
+  <script src="assets/js/brand.js"></script>
+  <script src="assets/js/normalize.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

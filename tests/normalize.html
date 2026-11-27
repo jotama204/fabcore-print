@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Pruebas · normalize.js</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; }
+    .pass { color: #0a7a1c; } .fail { color: #c62828; font-weight: 600; }
+    pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Pruebas de normalize.js</h1>
+  <p>Abre este archivo en el navegador. La primera línea dice cuántas pruebas pasaron.</p>
+  <pre id="out">ejecutando…</pre>
+  <script src="../assets/js/normalize.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const D = window.FabcoreData;
+      const rows = [];
+      const eq = (name, got, want) => {
+        const ok = JSON.stringify(got) === JSON.stringify(want);
+        rows.push({ ok, name, detail: ok ? '' : `obtenido ${JSON.stringify(got)} · esperado ${JSON.stringify(want)}` });
+      };
+      const truthy = (name, v) => eq(name, Boolean(v), true);
+      const throws = (name, fn) => { let t = false; try { fn(); } catch (e) { t = true; } eq(name, t, true); };
+      const pick = (o, keys) => keys.reduce((a, k) => (a[k] = o[k], a), {});
+
+      // --- estados
+      eq('IMPRIMIENDO 54%', pick(D.parseStatus('IMPRIMIENDO 54%'), ['key', 'percent', 'recognized']), { key: 'printing', percent: 54, recognized: true });
+      eq('LIBRE', D.parseStatus('LIBRE').key, 'free');
+      eq('DESCONECTADA', D.parseStatus('DESCONECTADA').key, 'offline');
+      eq('DESCONOCIDO (visto en la API)', D.parseStatus('DESCONOCIDO').key, 'unknown');
+      eq('USO_INTERNO', D.parseStatus('USO_INTERNO').key, 'internal');
+      eq('«Uso interno» con espacio y minúsculas', D.parseStatus('Uso interno').key, 'internal');
+      eq('PAUSADA con espacios', D.parseStatus('  pausada ').key, 'paused');
+      eq('ERROR con detalle', D.parseStatus('ERROR: filamento agotado').key, 'error');
+      eq('MANTENIMIENTO', D.parseStatus('Mantenimiento').key, 'maintenance');
+      eq('palabras extra tras el estado', D.parseStatus('IMPRIMIENDO capa 3 12%').key, 'printing');
+      eq('estado crudo de Bambu (RUNNING)', D.parseStatus('RUNNING').key, 'printing');
+      eq('FINISH → libre', D.parseStatus('FINISH').key, 'free');
+      eq('porcentaje decimal con coma', D.parseStatus('IMPRIMIENDO 54,5%').percent, 54.5);
+      eq('desconocido → other, no reconocido', pick(D.parseStatus('EN COLA'), ['key', 'recognized']), { key: 'other', recognized: false });
+      eq('null → unknown', D.parseStatus(null).key, 'unknown');
+      eq('objeto raro → unknown', D.parseStatus({ a: 1 }).key, 'unknown');
+      eq('número → other', D.parseStatus(42).key, 'other');
+
+      // --- impresora individual
+      const real = D.normalizePrinter({ bed_temp: 64.6, file: 'parte 4', id: 'ABC', location: 'Fabcore 3', name: 'Apodo', nozzle_temp: 220.3, progress: 50, public_name: 'A1 - 08', remaining: 60, status: 'IMPRIMIENDO 50%', type: 'A1', wifi: '-60dBm' }, 0);
+      eq('registro típico', pick(real, ['id', 'name', 'nickname', 'model', 'location', 'state', 'group', 'progress', 'remaining', 'wifiDbm']),
+        { id: 'ABC', name: 'A1 - 08', nickname: 'Apodo', model: 'A1', location: 'Fabcore 3', state: 'printing', group: 'printing', progress: 50, remaining: 60, wifiDbm: -60 });
+      eq('total estimado = r / (1 − p)', [real.totalEst, real.elapsedEst], [120, 60]);
+      eq('progreso desde el texto si falta el campo', D.normalizePrinter({ status: 'IMPRIMIENDO 30%', progress: null }, 0).progress, 30);
+      eq('progreso > 100 se limita', D.normalizePrinter({ status: 'IMPRIMIENDO', progress: 140 }, 0).progress, 100);
+      eq('progreso negativo se limita', D.normalizePrinter({ status: 'IMPRIMIENDO', progress: '-5' }, 0).progress, 0);
+      eq('restante negativo → null', D.normalizePrinter({ status: 'IMPRIMIENDO', remaining: -3 }, 0).remaining, null);
+      eq('restante como texto', D.normalizePrinter({ status: 'IMPRIMIENDO', remaining: '45' }, 0).remaining, 45);
+      eq('wifi "0" → sin dato', D.normalizePrinter({ wifi: '0' }, 0).wifiDbm, null);
+      eq('wifi numérico', D.normalizePrinter({ wifi: -71 }, 0).wifiDbm, -71);
+      eq('wifi basura', D.normalizePrinter({ wifi: 'n/a' }, 0).wifiDbm, null);
+      eq('temperatura imposible → null', D.normalizePrinter({ nozzle_temp: 9999 }, 0).nozzle, null);
+      eq('temperatura como texto', D.normalizePrinter({ nozzle_temp: '220.5' }, 0).nozzle, 220.5);
+      eq('modelo inferido del nombre', D.normalizePrinter({ public_name: 'P1S - 03' }, 0).model, 'P1S');
+      eq('registro vacío no rompe', pick(D.normalizePrinter({}, 4), ['id', 'name', 'location', 'state']), { id: 'sin-id-5', name: 'sin-id-5', location: 'Sin sede', state: 'unknown' });
+      eq('entrada null no rompe', D.normalizePrinter(null, 0).state, 'unknown');
+      eq('0 % = preparando', D.normalizePrinter({ status: 'IMPRIMIENDO 0%', progress: 0, remaining: 126 }, 0).preparing, true);
+      eq('preparando: total = restante', D.normalizePrinter({ status: 'IMPRIMIENDO 0%', progress: 0, remaining: 126 }, 0).totalEst, 126);
+      eq('libre recién terminada (boquilla caliente)', D.normalizePrinter({ status: 'LIBRE', progress: 100, nozzle_temp: 116 }, 0).cooling, true);
+      eq('libre fría', D.normalizePrinter({ status: 'LIBRE', progress: 100, nozzle_temp: 28 }, 0).cooling, false);
+      eq('uso interno recién terminado (visto en la H2D)', pick(D.normalizePrinter({ status: 'USO_INTERNO', progress: 100, nozzle_temp: 62 }, 0), ['group', 'cooling', 'finished']), { group: 'free', cooling: true, finished: true });
+      eq('desconectada con telemetría vieja', D.normalizePrinter({ status: 'DESCONECTADA', wifi: '-67dBm', nozzle_temp: 31 }, 0).staleTelemetry, true);
+      eq('desconectada sin datos', D.normalizePrinter({ status: 'DESCONECTADA', wifi: '0', nozzle_temp: null, file: '' }, 0).staleTelemetry, false);
+      eq('HTML en el archivo se conserva como texto', D.normalizePrinter({ file: '<img src=x>' }, 0).file, '<img src=x>');
+      eq('etiqueta legible para estado desconocido', D.normalizePrinter({ status: 'EN_COLA' }, 0).label, 'En cola');
+
+      // --- lista completa
+      const mixed = D.normalizeList([{ id: 'a', public_name: 'A', location: 'X', status: 'LIBRE' }, null, 'x', { id: 'b', public_name: 'B', location: 'X', status: 'EN COLA', foo: 1 }]);
+      eq('lista mixta: solo objetos', mixed.printers.map((p) => p.id), ['a', 'b']);
+      truthy('aviso: elemento ignorado', mixed.warnings.some((w) => w.includes('elemento 2')));
+      truthy('aviso: estado no reconocido', mixed.warnings.some((w) => w.includes('EN COLA')));
+      truthy('aviso: campo nuevo', mixed.warnings.some((w) => w.includes('foo')));
+      eq('envoltorio {printers: [...]}', D.normalizeList({ printers: [{ id: 'z' }] }).printers.length, 1);
+      eq('objeto indexado por id', D.normalizeList({ k1: { status: 'LIBRE' }, k2: { status: 'LIBRE' } }).printers.map((p) => p.id), ['k1', 'k2']);
+      throws('texto plano → error de formato', () => D.normalizeList('hola'));
+      throws('null → error de formato', () => D.normalizeList(null));
+      const dup = D.normalizeList([{ id: 'x' }, { id: 'x' }]);
+      eq('IDs repetidos se separan', dup.printers.map((p) => p.id), ['x', 'x~2']);
+      eq('lista vacía', D.normalizeList([]).printers.length, 0);
+
+      // --- orden
+      const R = (id, remaining, progress) => ({ id, remaining, progress, location: 'Fabcore 1', model: 'A1', name: id });
+      eq('ranking absoluto por tiempo restante', [R('a', 30, 10), R('b', null, 5), R('c', 5, 1), R('d', 30, 90)].sort(D.compareRanking).map((p) => p.id), ['c', 'd', 'a', 'b']);
+      eq('sedes: preferidas primero, nuevas al final', ['Fabcore 2', 'Ingeniería', 'Fabcore 1', 'Fabcore 3'].sort(D.compareLocations), ['Fabcore 3', 'Fabcore 1', 'Ingeniería', 'Fabcore 2']);
+      eq('sede sin importar mayúsculas', D.compareLocations('fabcore 1', 'Fabcore 1'), 0);
+      eq('modelos en orden', ['H2S', 'MK3', 'A1 mini', 'A1', 'Z9'].sort(D.compareModels), ['A1', 'A1 mini', 'H2S', 'MK3', 'Z9']);
+
+      // --- barra y formatos
+      eq('barra: sin dato', D.lastHourFill(null), null);
+      eq('barra: 0 min = llena', D.lastHourFill(0), 1);
+      eq('barra: 30 min = mitad', D.lastHourFill(30), 0.5);
+      eq('barra: 60 min = vacía', D.lastHourFill(60), 0);
+      eq('barra: 10 h = vacía', D.lastHourFill(600), 0);
+      eq('duración < 1 min', D.formatDuration(0), 'menos de 1 min');
+      eq('duración min', D.formatDuration(5), '5 min');
+      eq('duración h exacta', D.formatDuration(60), '1 h');
+      eq('duración h + min', D.formatDuration(125), '2 h 5 min');
+      eq('duración null', D.formatDuration(null), '—');
+      eq('hace 30 s', D.formatAgo(30000), 'hace 30 s');
+      eq('hace 3 min', D.formatAgo(180000), 'hace 3 min');
+      const base = new Date(2026, 10, 27, 23, 0);
+      truthy('hora de mañana', D.formatClock(new Date(2026, 10, 28, 1, 30), base).startsWith('mañana'));
+      eq('wifi -52 excelente', D.wifiQuality(-52).label, 'Excelente');
+      eq('wifi -75 débil', D.wifiQuality(-75).label, 'Débil');
+      eq('tendencia sube', D.trend(100, 120), 'up');
+      eq('tendencia estable', D.trend(65, 65.5), 'flat');
+
+      const failed = rows.filter((r) => !r.ok);
+      document.getElementById('out').innerHTML = '';
+      const head = document.createElement('div');
+      head.className = failed.length ? 'fail' : 'pass';
+      head.textContent = `RESULTADO: ${rows.length - failed.length}/${rows.length} pruebas pasaron`;
+      document.getElementById('out').append(head);
+      rows.forEach((r) => {
+        const line = document.createElement('div');
+        line.className = r.ok ? 'pass' : 'fail';
+        line.textContent = `${r.ok ? '✔' : '✘'} ${r.name}${r.detail ? ' — ' + r.detail : ''}`;
+        document.getElementById('out').append(line);
+      });
+    })();
+  </script>
+</body>
+</html>
